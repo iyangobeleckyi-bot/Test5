@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Studio - 3D Reality</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background: #0a0a0a;
+            color: #fff;
+            cursor: none;
+        }
+
+        /* Кастомний курсор */
+        .cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.2s ease;
+        }
+
+        /* Хеш-фон */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Навігація */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 30px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: glow 2s ease-in-out infinite alternate;
+            cursor: pointer;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px #00ff88); }
+            to { filter: drop-shadow(0 0 30px #00d4ff); }
+        }
+
+        .nav-links span {
+            margin-left: 30px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-links span::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links span:hover::after {
+            width: 100%;
+        }
+
+        .nav-links span:hover {
+            color: #00ff88;
+        }
+
+        /* Головний контент */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 10vw, 8rem);
+            font-weight: 900;
+            text-align: center;
+            line-height: 1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff, #00ff88, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            opacity: 0.8;
+            max-width: 600px;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        /* 3D Кнопка */
+        .cta-button {
+            padding: 20px 60px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            border: none;
+            border-radius: 50px;
+            color: #000;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 40px rgba(0, 255, 136, 0.3);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-10px) rotateX(15deg);
+            box-shadow: 0 20px 60px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Секція з 3D карточками */
+        .features {
+            min-height: 100vh;
+            padding: 100px 50px 100px 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            position: relative;
+            z-index: 10;
+            justify-content: start;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transform-style: preserve-3d;
+            transition: all 0.5s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(0, 255, 136, 0.1), transparent);
+            transform: rotate(45deg);
+            transition: all 0.5s ease;
+            z-index: -1;
+        }
+
+        .feature-card:hover {
+            transform: rotateY(10deg) translateY(-20px);
+            border-color: rgba(0, 212, 255, 0.5);
+        }
+
+        .feature-card:hover::before {
+            top: 150%;
+        }
+
+        /* Унікальні іконки */
+        .icon-3d {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px auto;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        /* Іконка для 3D Дизайн (куб) */
+        .icon-design {
+            animation: rotate3d 5s linear infinite;
+        }
+
+        @keyframes rotate3d {
+            from { transform: rotateY(0deg) rotateX(0deg); }
+            to { transform: rotateY(360deg) rotateX(360deg); }
+        }
+
+        .icon-design div {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            border: 2px solid #fff;
+        }
+
+        .icon-design .front { transform: translateZ(40px); }
+        .icon-design .back { transform: rotateY(180deg) translateZ(40px); }
+        .icon-design .right { transform: rotateY(90deg) translateZ(40px); }
+        .icon-design .left { transform: rotateY(-90deg) translateZ(40px); }
+        .icon-design .top { transform: rotateX(90deg) translateZ(40px); }
+        .icon-design .bottom { transform: rotateX(-90deg) translateZ(40px); }
+
+        /* Іконка для Анімація (коливання) */
+        .icon-animation {
+            animation: wave 3s ease-in-out infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { 
+                transform: scale(1) rotateZ(0deg); 
+                filter: hue-rotate(0deg);
+            }
+            25% { 
+                transform: scale(1.2) rotateZ(90deg); 
+                filter: hue-rotate(90deg);
+            }
+            50% { 
+                transform: scale(0.8) rotateZ(180deg); 
+                filter: hue-rotate(180deg);
+            }
+            75% { 
+                transform: scale(1.1) rotateZ(270deg); 
+                filter: hue-rotate(270deg);
+            }
+        }
+
+        .icon-animation div {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #00ff88, #00d4ff);
+            border-radius: 50%;
+            border: 2px solid #fff;
+        }
+
+        /* Іконка для Інновації (імпульс) */
+        .icon-innovation {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0% { 
+                transform: scale(1) rotateY(0deg); 
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7);
+            }
+            50% { 
+                transform: scale(1.3) rotateY(180deg); 
+                box-shadow: 0 0 0 20px rgba(0, 255, 136, 0);
+            }
+            100% { 
+                transform: scale(1) rotateY(360deg); 
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0);
+            }
+        }
+
+        .icon-innovation div {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: conic-gradient(from 0deg, #00ff88, #00d4ff, #00ff88);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            border: 2px solid #fff;
+        }
+
+        .feature-card h3 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #00ff88;
+        }
+
+        .feature-card p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            line-height: 1.6;
+        }
+
+        /* Модальні вікна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 50px;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            animation: modalAppear 0.5s ease;
+        }
+
+        @keyframes modalAppear {
+            from { 
+                opacity: 0; 
+                transform: translateY(50px) rotateX(-30deg); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) rotateX(0deg); 
+            }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #00ff88;
+            transition: all 0.3s ease;
+        }
+
+        .close-modal:hover {
+            transform: rotate(90deg) scale(1.2);
+            color: #00d4ff;
+        }
+
+        /* Контент секцій */
+        .section-content {
+            padding: 100px 50px;
+            min-height: 100vh;
+            display: none;
+            position: relative;
+            z-index: 10;
+        }
+
+        .section-content.active {
+            display: block;
+            animation: fadeIn 1s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 50px;
+        }
+
+        .project-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .project-card:hover {
+            transform: translateY(-10px);
+            border-color: #00ff88;
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.2);
+        }
+
+        /* Контактна форма */
+        .contact-form {
+            max-width: 600px;
+            margin: 0 auto;
+            margin-top: 50px;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="cursor"></div>
+    
+    <div id="canvas-container"></div>
+
+    <nav>
+        <div class="logo" onclick="showSection('home')">QUANTUM</div>
+        <div class="nav-links">
+            <span onclick="showSection('projects')">Проекти</span>
+            <span onclick="showSection('services')">Послуги</span>
+            <span onclick="showSection('contacts')">Контакти</span>
+        </div>
+    </nav>
+
+    <!-- Головна секція -->
+    <section id="home" class="hero section-content active">
+        <h1>Quantum<br>Studio</h1>
+        <p>Створюємо цифрову реальність майбутнього</p>
+        <button class="cta-button" onclick="showSection('services')">ПОЧАТИ ПРОЄКТ</button>
+    </section>
+
+    <!-- Секція Проекти -->
+    <section id="projects" class="section-content">
+        <h2 style="font-size: 4rem; text-align: center; margin-bottom: 30px; background: linear-gradient(45deg, #00ff88, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Наші Проекти</h2>
+        <div class="project-grid">
+            <div class="project-card" onclick="openProject('imperia')">
+                <h3 style="color: #00ff88; font-size: 1.5rem; margin-bottom: 15px;">Imperia Mall 3D</h3>
+                <p>Інтерактивний 3D тур торговим центром з повноцінним віртуальним досвідом</p>
+            </div>
+            <div class="project-card" onclick="openProject('neocontra')">
+                <h3 style="color: #00d4ff; font-size: 1.5rem; margin-bottom: 15px;">Neocontra Game</h3>
+                <p>Браузерна 3D гра з використанням WebGL та фізичним рушієм</p>
+            </div>
+            <div class="project-card" onclick="openProject('meta')">
+                <h3 style="color: #00ff88; font-size: 1.5rem; margin-bottom: 15px;">Meta Platform</h3>
+                <p>Віртуальна метавсесвіт платформа для співпраці та подій</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секція Послуги -->
+    <section id="services" class="section-content">
+        <h2 style="font-size: 4rem; text-align: center; margin-bottom: 50px; background: linear-gradient(45deg, #00ff88, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Наші Послуги</h2>
+        <div class="features">
+            <div class="feature-card" onclick="openModal('design')">
+                <div class="icon-3d icon-design">
+                    <div class="front"></div>
+                    <div class="back"></div>
+                    <div class="right"></div>
+                    <div class="left"></div>
+                    <div class="top"></div>
+                    <div class="bottom"></div>
+                </div>
+                <h3>3D Дизайн</h3>
+                <p>Імерсивні веб-досвіди з використанням найсучасніших WebGL технологій</p>
+            </div>
+
+            <div class="feature-card" onclick="openModal('animation')">
+                <div class="icon-3d icon-animation">
+                    <div></div>
+                </div>
+                <h3>Анімація</h3>
+                <p>Плавні, природні та захоплюючі анімації, що оживляють ваш бренд</p>
+            </div>
+
+            <div class="feature-card" onclick="openModal('innovation')">
+                <div class="icon-3d icon-innovation">
+                    <div></div>
+                </div>
+                <h3>Інновації</h3>
+                <p>Експериментальні підходи, що виходять за рамки звичайного веб-дизайну</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секція Контакти -->
+    <section id="contacts" class="section-content">
+        <h2 style="font-size: 4rem; text-align: center; margin-bottom: 30px; background: linear-gradient(45deg, #00ff88, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Контакти</h2>
+        <div class="contact-form">
+            <div class="form-group">
+                <input type="text" placeholder="Ваше ім'я" required>
+            </div>
+            <div class="form-group">
+                <input type="email" placeholder="Email" required>
+            </div>
+            <div class="form-group">
+                <input type="text" placeholder="Тема" required>
+            </div>
+            <div class="form-group">
+                <textarea rows="5" placeholder="Ваше повідомлення" required></textarea>
+            </div>
+            <button class="submit-btn" onclick="sendMessage()">ВІДПРАВИТИ</button>
+        </div>
+    </section>
+
+    <!-- Модальні вікна -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">×</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // Three.js 3D фон - ЗМІНЕНО: ТОЧКИ ТА З'ЄДНАННЯ
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Створюємо ТОЧКИ (сфери) замість кубів
+        const points = [];
+        const pointGeometry = new THREE.SphereGeometry(0.15, 8, 8); // Маленькі сфери
+        
+        // Матеріал для точок - світло-сірий зі світінням
+        const pointMaterial = new THREE.MeshPhongMaterial({ 
+            color: 0x888888, 
+            transparent: true, 
+            opacity: 0.8,
+            emissive: 0x222222
+        });
+
+        // Створюємо 300 точок
+        for (let i = 0; i < 300; i++) {
+            const point = new THREE.Mesh(pointGeometry, pointMaterial);
+            point.position.x = (Math.random() - 0.5) * 200;
+            point.position.y = (Math.random() - 0.5) * 200;
+            point.position.z = (Math.random() - 0.5) * 200;
+            
+            // Випадкова швидкість руху
+            point.userData = {
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.02,
+                    (Math.random() - 0.5) * 0.02,
+                    (Math.random() - 0.5) * 0.02
+                ),
+                originalPosition: point.position.clone()
+            };
+            
+            scene.add(point);
+            points.push(point);
+        }
+
+        // Створюємо ЛІНІЇ між ближніми точками
+        const lines = [];
+        
+        function createLines() {
+            // Видаляємо старі лінії
+            lines.forEach(line => scene.remove(line));
+            lines.length = 0;
+            
+            // Створюємо нові лінії
+            const maxDistance = 25; // Максимальна дистанція для з'єднання
+            
+            for (let i = 0; i < points.length; i++) {
+                for (let j = i + 1; j < points.length; j++) {
+                    const distance = points[i].position.distanceTo(points[j].position);
+                    
+                    if (distance < maxDistance) {
+                        const geometry = new THREE.BufferGeometry().setFromPoints([
+                            points[i].position,
+                            points[j].position
+                        ]);
+                        
+                        const material = new THREE.LineBasicMaterial({ 
+                            color: 0x444444, // Сірий колір ліній
+                            transparent: true,
+                            opacity: 0.3 - (distance / maxDistance) * 0.2 // Прозорість залежить від відстані
+                        });
+                        
+                        const line = new THREE.Line(geometry, material);
+                        scene.add(line);
+                        lines.push(line);
+                    }
+                }
+            }
+        }
+
+        // Світло
+        const light1 = new THREE.PointLight(0xffffff, 2, 200);
+        light1.position.set(0, 0, 20);
+        scene.add(light1);
+
+        const light2 = new THREE.AmbientLight(0x404040, 0.8);
+        scene.add(light2);
+
+        camera.position.z = 30;
+
+        // Анімація
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Анімація точок - плавання в просторі
+            points.forEach(point => {
+                point.position.add(point.userData.velocity);
+                
+                // Відскок від країв
+                if (Math.abs(point.position.x - point.userData.originalPosition.x) > 50) {
+                    point.userData.velocity.x *= -1;
+                }
+                if (Math.abs(point.position.y - point.userData.originalPosition.y) > 50) {
+                    point.userData.velocity.y *= -1;
+                }
+                if (Math.abs(point.position.z - point.userData.originalPosition.z) > 50) {
+                    point.userData.velocity.z *= -1;
+                }
+            });
+            
+            // Оновлюємо лінії кожен кадр
+            createLines();
+            
+            // Анімація світла
+            light1.position.x = Math.sin(Date.now() * 0.001) * 15;
+            light1.position.y = Math.cos(Date.now() * 0.001) * 15;
+            light1.position.z = Math.sin(Date.now() * 0.0005) * 10 + 20;
+            
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Інтерактивний курсор
+        document.addEventListener('mousemove', (e) => {
+            const cursor = document.querySelector('.cursor');
+            cursor.style.left = e.clientX - 10 + 'px';
+            cursor.style.top = e.clientY - 10 + 'px';
+            
+            const target = e.target;
+            if (target.classList.contains('cta-button') || 
+                target.classList.contains('feature-card') ||
+                target.classList.contains('project-card') ||
+                target.classList.contains('submit-btn')) {
+                cursor.style.transform = 'scale(2)';
+                cursor.style.background = 'rgba(0, 255, 136, 0.5)';
+            } else {
+                cursor.style.transform = 'scale(1)';
+                cursor.style.background = 'transparent';
+            }
+        });
+
+        // Паралакс ефект при скролі
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const parallax = document.querySelector('#canvas-container');
+            parallax.style.transform = `translateY(${scrolled * 0.3}px)`;
+        });
+
+        // Адаптація при зміні розміру вікна
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Функціонал навігації
+        function showSection(sectionId) {
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // Модальні вікна
+        function openModal(type) {
+            const modal = document.getElementById('modal');
+            const modalBody = document.getElementById('modal-body');
+            
+            const content = {
+                design: `
+                    <h2 style="color: #00ff88; margin-bottom: 20px;">🎨 3D Дизайн</h2>
+                    <p style="margin-bottom: 20px; line-height: 1.6;">Наш 3D дизайн занурює користувачів у віртуальний світ.</p>
+                    <h3 style="color: #00d4ff; margin-bottom: 15px;">Що входить:</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 10px;">✓ WebGL 3D моделі та сцени</li>
+                        <li style="margin-bottom: 10px;">✓ Інтерактивні 360° тури</li>
+                        <li style="margin-bottom: 10px;">✓ 3D конфігуратори продуктів</li>
+                        <li style="margin-bottom: 10px;">✓ Віртуальні виставки</li>
+                        <li style="margin-bottom: 10px;">✓ Three.js / Babylon.js розробка</li>
+                    </ul>
+                    <button class="cta-button" style="margin-top: 30px;" onclick="alert('Запит відправлено! Ми зв\'яжемось найближчим часом.')">ЗАМОВИТИ</button>
+                `,
+                animation: `
+                    <h2 style="color: #00d4ff; margin-bottom: 20px;">✨ Анімація</h2>
+                    <p style="margin-bottom: 20px; line-height: 1.6;">Живі анімації, що реагують на кожну дію користувача.</p>
+                    <h3 style="color: #00ff88; margin-bottom: 15px;">Технології:</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 10px;">✓ GSAP анімації</li>
+                        <li style="margin-bottom: 10px;">✓ Lottie JSON анімації</li>
+                        <li style="margin-bottom: 10px;">✓ CSS 3D transforms</li>
+                        <li style="margin-bottom: 10px;">✓ Scroll-triggered effects</li>
+                        <li style="margin-bottom: 10px;">✓ Morphing & particle systems</li>
+                    </ul>
+                    <button class="cta-button" style="margin-top: 30px;" onclick="alert('Запит відправлено! Ми зв\'яжемось найближчим часом.')">ЗАМОВИТИ</button>
+                `,
+                innovation: `
+                    <h2 style="color: #ff0080; margin-bottom: 20px;">🚀 Інновації</h2>
+                    <p style="margin-bottom: 20px; line-height: 1.6;">Експериментальні технології, що визначають майбутнє.</p>
+                    <h3 style="color: #00ff88; margin-bottom: 15px;">Рішення:</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 10px;">✓ AI-генерований дизайн</li>
+                        <li style="margin-bottom: 10px;">✓ WebXR / VR досвід</li>
+                        <li style="margin-bottom: 10px;">✓ Блокчейн інтеграція</li>
+                        <li style="margin-bottom: 10px;">✓ NFT маркетплейси</li>
+                        <li style="margin-bottom: 10px;">✓ Децентралізовані додатки</li>
+                    </ul>
+                    <button class="cta-button" style="margin-top: 30px;" onclick="alert('Запит відправлено! Ми зв\'яжемось найближчим часом.')">ЗАМОВИТИ</button>
+                `
+            };
+            
+            modalBody.innerHTML = content[type];
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function openProject(projectName) {
+            const projects = {
+                imperia: {
+                    title: 'Imperia Mall 3D',
+                    description: 'Повноцінний віртуальний тур торговим центром з можливістю навігації, перегляду магазинів та онлайн бронюванням.',
+                    tech: ['Three.js', 'Node.js', 'WebGL', 'MongoDB'],
+                    link: 'https://example.com/imperia'
+                },
+                neocontra: {
+                    title: 'Neocontra Game',
+                    description: 'Fast-paced 3D шутер в браузері з мультиплеєром, фізикою та системою досягнень.',
+                    tech: ['Babylon.js', 'Socket.io', 'WebRTC', 'Redis'],
+                    link: 'https://example.com/neocontra'
+                },
+                meta: {
+                    title: 'Meta Platform',
+                    description: 'Віртуальна метавсесвіт платформа для конференцій, виставок та соціальних зустрічей у VR.',
+                    tech: ['WebXR', 'A-Frame', 'WebRTC', 'IPFS'],
+                    link: 'https://example.com/meta'
+                }
+            };
+            
+            const project = projects[projectName];
+            openModal('project');
+            document.getElementById('modal-body').innerHTML = `
+                <h2 style="color: #00ff88; margin-bottom: 20px;">${project.title}</h2>
+                <p style="margin-bottom: 20px; line-height: 1.6;">${project.description}</p>
+                <h3 style="color: #00d4ff; margin-bottom: 15px;">Технології:</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px;">
+                    ${project.tech.map(tech => `<span style="background: rgba(0, 255, 136, 0.2); padding: 5px 15px; border-radius: 20px; border: 1px solid #00ff88;">${tech}</span>`).join('')}
+                </div>
+                <button class="cta-button" onclick="window.open('${project.link}', '_blank')">ВІДВІДАТИ САЙТ</button>
+            `;
+        }
+
+        function sendMessage() {
+            const inputs = document.querySelectorAll('#contacts input, #contacts textarea');
+            let isValid = true;
+            
+            inputs.forEach(input => {
+                if (!input.value.trim()) {
+                    input.style.borderColor = '#ff0000';
+                    isValid = false;
+                } else {
+                    input.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                }
+            });
+            
+            if (isValid) {
+                alert('✅ Повідомлення успішно відправлено! Ми зв\'яжемось з вами протягом 24 годин.');
+                inputs.forEach(input => input.value = '');
+            } else {
+                alert('❌ Будь ласка, заповніть всі поля форми.');
+            }
+        }
+
+        // Закриття модального вікна при кліку поза ним
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
